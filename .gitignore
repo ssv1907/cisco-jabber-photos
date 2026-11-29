@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Keep empty certs/ and photos/ directories in Git while ignoring their contents
+certs/*
+!certs/.gitkeep
+
+photos/*
+!photos/.gitkeep
+
+# Logs and runtime files
+logs/
+*.log
+npm-debug.log*
+.DS_Store

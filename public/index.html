@@ -1,0 +1,72 @@
+<!--
+  @file public/index.html
+  @copyright 2026 Sergey Sergeev
+  @license Apache-2.0
+
+  SPDX-License-Identifier: Apache-2.0
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Photos</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="title-group">
+          <h1>Employee Photos</h1>
+          <div class="counter" id="counter">Loading...</div>
+        </div>
+        <div class="controls">
+          <input type="search" id="search" list="suggestions" placeholder="Start typing a filename..." autocomplete="off" />
+          <datalist id="suggestions"></datalist>
+
+          <select id="limitSelect" title="Items per page">
+            <option value="auto" selected>Auto (fit screen)</option>
+            <option value="25">25 / page</option>
+            <option value="50">50 / page</option>
+            <option value="100">100 / page</option>
+          </select>
+
+          <button class="btn-sync" id="syncBtn">Sync from AD</button>
+        </div>
+      </header>
+
+      <div class="banner hidden" id="syncBanner">
+        <span id="syncBannerText"></span>
+        <button class="banner-close" id="closeBannerBtn" title="Close">✕</button>
+      </div>
+
+      <main class="grid" id="grid"></main>
+
+      <nav class="pagination" id="pagination">
+        <button class="btn-page" id="prevBtn">← Previous</button>
+        <span class="page-info" id="pageInfo">Page 1 of 1</span>
+        <button class="btn-page" id="nextBtn">Next →</button>
+      </nav>
+    </div>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-copy">
+          &copy; 2026
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="footer-author"> Sergey Sergeev </a>.
+        </div>
+
+        <div class="footer-meta">
+          <a href="https://apache.org" target="_blank" rel="noopener noreferrer" class="license-badge" title="Apache License 2.0">
+            <span class="license-label">License</span>
+            <span class="license-value">Apache 2.0</span>
+          </a>
+
+          <span class="app-version">v1.0.0</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

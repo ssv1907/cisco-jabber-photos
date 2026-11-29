@@ -1,0 +1,29 @@
+{
+  "name": "jb-photos",
+  "version": "1.0.0",
+  "description": "Active Directory (LDAPS) user thumbnailPhoto sync tool and static photo server",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "sync": "node src/ldapSync.js",
+    "cron": "node src/cron.js"
+  },
+  "keywords": [
+    "ldap",
+    "ldaps",
+    "active-directory",
+    "thumbnailphoto",
+    "express"
+  ],
+  "author": "Sergey Sergeev",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20.12.0"
+  },
+  "dependencies": {
+    "activedirectory2": "^2.2.0",
+    "express": "^5.1.0",
+    "p-queue": "^8.1.0"
+  }
+}
