@@ -23,6 +23,8 @@ An Express-based web server serves photos via direct links in the Jabber ID (JID
 
 The main page provides an administration panel displaying all downloaded files. It features server-side pagination, predictive search with autocomplete and match highlighting, a manual synchronization trigger button that displays detailed execution statistics (how many files were updated, skipped, or removed), and the ability to delete individual photos. Critical actions (deletion and triggering synchronization) can be protected with a secret token (`SYNC_TOKEN`).
 
+<img width="1705" height="648" alt="screenshot1" src="https://github.com/user-attachments/assets/09eaee85-c1db-4593-9e65-df394874fbe8" />
+
 ### 5. Zero-Dependency Background Scheduler
 
 To keep the photo database continuously up to date, the project includes a standalone background worker (`src/cron.js`). Built purely on standard Node.js capabilities without external dependencies, it runs an initial synchronization on startup and repeats it at a configurable interval (every hour by default), preventing overlapping parallel runs.
