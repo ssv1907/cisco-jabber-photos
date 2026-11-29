@@ -168,5 +168,3 @@ To run both the web server (`jb-photos-web`) and the hourly sync worker (`jb-pho
 ## License
 
 Copyright 2026 Sergey Sergeev
-
-Licensed under the [Apache License, Version 2.0](LICENSE) (`SPDX-License-Identifier: Apache-2.0`).
