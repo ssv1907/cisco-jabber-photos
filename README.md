@@ -149,10 +149,33 @@ To run both the web server (`jb-photos-web`) and the hourly sync worker (`jb-pho
 
 4. Useful PM2 management commands:
    ```bash
-   pm2 status                  # Check status of web and cron processes
-   pm2 logs                    # Stream combined logs from ./logs/
+   pm2 status                        # Check status of web and cron processes
+   pm2 logs                          # Stream combined logs from ./logs/
    pm2 restart ecosystem.config.js   # Restart both services after config changes
    ```
+5. Configure Cisco Expressway-C:
+
+    ```
+    Configuration -> Unified Communications -> HTTP allow list -> Editable inbound rules
+       New ->
+          Description        Photos for MRA -- Jabber
+          Url                http://serverWithPhotos:80/
+          Allowed methods    GET
+          Match type         Prefix match
+    ```
+
+6. Configure Cisco Call Manager:
+
+    ```
+    User Management -> User Settings -> UC Service -> Jabber Configuration Parameters
+       Directory  PhotoUriWithToken            http://serverWithPhotos/mail.jpeg
+       Directory  UseSipUriToResolveContacts   true
+       Directory  PhotoSource                  url
+       Directory  PhotoUriSubstitutionEnable   true
+       Directory  SipUri                       mail
+       Directory  UdsPhotoUriWithToken         http://serverWithPhotos/%%uid%%.jpeg
+       Directory  PhotoUriSubstitutionToken    mail
+    ```
 
 ## HTTP Endpoints
 
