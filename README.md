@@ -55,7 +55,7 @@ jb-photos/
 ## Prerequisites
 
 - **Node.js** `>= 20.12.0` (required for native `process.loadEnvFile()`).
-- Trusted CA certificate(s) in `.pem` format placed inside `./certs/` (or a custom directory set via `CERT_DIR`) to verify `LDAPS` (`:636`) connections.
+- Trusted CA certificate chain (including ROOT, POLICY (if available), and INTERMEDIATE) in .CRT format should be placed inside ./certs/ (or a custom directory set via CERT_DIR) to verify LDAPS (:636) connections.
 
 ## Installation & Configuration
 
