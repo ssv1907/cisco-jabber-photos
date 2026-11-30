@@ -88,8 +88,6 @@ jb-photos/
    CERT_DIR=./certs
    ```
 
-4. Place your domain controller CA `.pem` file(s) into `./certs/` and your fallback image into `public/noPhotoUser.jpeg`.
-
 ### About `SYNC_TOKEN` (Optional Security)
 
 `SYNC_TOKEN` is an optional secret key that protects destructive and heavy operations (**Delete** photo and **Sync from AD**) from unauthorized users while keeping photo viewing public:
