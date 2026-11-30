@@ -33,7 +33,7 @@ To keep the photo database continuously up to date, the project includes a stand
 
 ```text
 jb-photos/
-├── certs/                  # Trusted CA .pem certificates for LDAPS (gitignored)
+├── certs/                  # Trusted chain CA .crt certificates for LDAPS (gitignored)
 ├── photos/                 # Synced <email>.jpeg files (gitignored, auto-created)
 ├── public/                 # Frontend static assets
 │   ├── index.html          # Gallery UI markup
