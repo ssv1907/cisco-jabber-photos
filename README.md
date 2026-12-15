@@ -9,23 +9,23 @@ Service for automatic synchronization, storage, and delivery of employee photos 
 
 ### 1. Automatic Domain Controller Selection and Active Directory Extraction
 
-When synchronization starts, the script automatically discovers all specified servers (`LDP_SERVER_*`) in the environment variables and runs a parallel speed check of the secure TLS connection (`port 636`). The query is executed against the domain controller with the lowest response latency. The selection filters strictly for active employee accounts that have a work phone number, an email address, and a populated `thumbnailPhoto` attribute.
+When synchronization starts, the script automatically discovers all specified servers (`LDP_SERVER_*`) in the environment variables and runs a parallel speed check of the secure TLS connection (`port 636`). The query is executed against the domain controller with the lowest response latency. The selection filters strictly for active employee accounts that have a configured phone attribute (`telephoneNumber` or `ipPhone`), an identifier attribute (`mail` or `sAMAccountName`), and a populated `thumbnailPhoto` attribute.
 
 ### 2. Smart Updates and Local Cache Protection
 
-To avoid unnecessary disk wear, each photo is compared byte-by-byte against the existing file (`<email>.jpeg`) before saving. Only new or updated photos are written to disk, while photos of terminated or disabled employees are automatically removed. If all domain controllers are unreachable or return an empty response, synchronization is safely aborted, leaving previously saved photos untouched.
+To avoid unnecessary disk wear, each photo is compared byte-by-byte against the existing file (`<identifier>.jpeg`, e.g., `user@example.com.jpeg` or `username.jpeg`) before saving. Only new or updated photos are written to disk, while photos of terminated or disabled employees (or files from a previous naming mode) are automatically removed. If all domain controllers are unreachable or return an empty response, synchronization is safely aborted, leaving previously saved photos untouched.
 
 ### 3. Photo Delivery and Default Fallback Avatar
 
-An Express-based web server serves photos via direct links in the Jabber ID (JID) `user@example.com.jpeg` format with caching and lowercase URL normalization. If a photo for the requested employee is missing, the server automatically returns a fallback placeholder image (`public/noPhotoUser.jpeg`) so that broken icons never appear in corporate portals or messengers.
+An Express-based web server serves photos via direct links (`/photos/<identifier>.jpeg`) with caching and lowercase URL normalization. If a photo for the requested employee is missing, the server automatically returns a fallback placeholder image (`public/noPhotoUser.jpeg`) so that broken icons never appear in corporate portals or messengers.
 
 ### 4. Web Gallery with Predictive Search and Pagination
 
 The main page provides an administration panel displaying all downloaded files. It features server-side pagination, predictive search with autocomplete and match highlighting, a manual synchronization trigger button that displays detailed execution statistics (how many files were updated, skipped, or removed), and the ability to delete individual photos. Critical actions (deletion and triggering synchronization) can be protected with a secret token (`SYNC_TOKEN`).
 
-### 5. Zero-Dependency Background Scheduler
+### 5. Built-in Zero-Dependency Background Scheduler
 
-To keep the photo database continuously up to date, the project includes a standalone background worker (`src/cron.js`). Built purely on standard Node.js capabilities without external dependencies, it runs an initial synchronization on startup and repeats it at a configurable interval (every hour by default), preventing overlapping parallel runs.
+To keep the photo database continuously up to date without managing separate processes, the periodic sync scheduler (`src/cron.js`) runs directly inside the main server process (`server.js`). Controlled via `ENABLE_CRON` and `SYNC_INTERVAL_MIN`, it runs an initial non-blocking synchronization on startup and repeats it at a configurable interval (every hour by default), sharing a single lock with the API to prevent overlapping runs.
 
 ## Project Structure
 
@@ -53,7 +53,7 @@ jb-photos/
 ## Prerequisites
 
 - **Node.js** `>= 20.12.0` (required for native `process.loadEnvFile()`).
-- Trusted CA certificate(s) in `.pem` format placed inside `./certs/` (or a custom directory set via `CERT_DIR`) to verify `LDAPS` (`:636`) connections.
+- Trusted CA certificate bundle configured via `SYSTEM_CA_PATH` to verify `LDAPS` (`:636`) connections.
 
 ## Installation & Configuration
 
@@ -63,30 +63,59 @@ jb-photos/
    npm install
    ```
 
-2. Create your `.env` file from the example template:
+2. Trust your internal PKI / Active Directory CA certificates at the OS level:
+
+   - **Debian / Ubuntu:**
+     Place the full CA certificate chain (Root CA, Policy/Intermediate CA if present, and Issuing CA) with the `.crt` extension into `/usr/local/share/ca-certificates/` and update the system bundle:
+     ```bash
+     sudo cp root-ca.crt issuing-ca.crt /usr/local/share/ca-certificates/
+     sudo update-ca-certificates
+     ```
+     This generates `/etc/ssl/certs/ca-certificates.crt` (used by default).
+
+
+3. Create your `.env` file from the example template:
 
    ```bash
    cp .env.example .env
    ```
 
-3. Edit `.env` with your Active Directory settings:
+4. Edit `.env` with your Active Directory settings:
 
    ```env
+   # Web server port
    PORT=3000
+
+   # Optional Bearer token for protecting DELETE /api/photos and POST /sync
    SYNC_TOKEN=change_me_to_strong_secret
-   SYNC_INTERVAL_MIN=60
 
+   # Active Directory (LDAPS) servers (any variable starting with LDP_SERVER is auto-discovered)
    LDP_SERVER_1=dc1.example.com
-   LDP_SERVER_2=dc2.example.com
+   LDP_SERVER_2=dc1.example.com
 
+   # Active Directory bind credentials and search base
    LDP_BASE_DN=DC=example,DC=com
    LDP_BIND=CN=ldap-reader,OU=ServiceAccounts,DC=example,DC=com
    LDP_PASSWORD=your_ldap_password
 
-   CERT_DIR=./certs
+   # Path to the system CA bundle for LDAPS TLS verification (default: /etc/ssl/certs/ca-certificates.crt)
+   SYSTEM_CA_PATH=/etc/ssl/certs/ca-certificates.crt
+
+   # Enable or disable built-in background LDAP sync scheduler (default: true)
+   ENABLE_CRON=true
+
+   # Interval in minutes between scheduled LDAP sync runs (default: 60)
+   SYNC_INTERVAL_MIN=60
+
+   # Active Directory attribute used as the photo filename (lowercased)
+   # Allowed values: mail | sAMAccountName (default: mail)
+   PHOTO_ID_ATTR=
+
+   # Active Directory phone attribute required in the LDAP search filter
+   # Allowed values: telephoneNumber | ipPhone (default: telephoneNumber)
+   PHONE_ATTR=
    ```
 
-4. Place your domain controller CA `.pem` file(s) into `./certs/` and your fallback image into `public/noPhotoUser.jpeg`.
 
 ### About `SYNC_TOKEN` (Optional Security)
 
@@ -129,28 +158,122 @@ To run both the web server (`jb-photos-web`) and the hourly sync worker (`jb-pho
 
    ```bash
    npm install -g pm2
-   ```
 
-2. Start both applications using the included `ecosystem.config.js`:
 
-   ```bash
+   Create ecosystem.config.js:
+
+   cat << 'EOF' > /srv/express/ecosystem.config.js
+   module.exports = {
+   apps: [{
+      name: 'jb-photos',
+      cwd: '/srv/express/jb-photos',
+      script: './server.js',
+      watch: true,
+      ignore_watch: ['node_modules', 'photos']
+   }]
+   };
+   EOF
+
+
    pm2 start ecosystem.config.js
-   ```
 
-3. Configure PM2 to start automatically on system boot:
-
-   ```bash
-   pm2 startup
-   # Run the sudo command output by pm2 startup, then save the process list:
    pm2 save
    ```
 
-4. Useful PM2 management commands:
+2. Useful PM2 management commands:
    ```bash
    pm2 status                  # Check status of web and cron processes
    pm2 logs                    # Stream combined logs from ./logs/
    pm2 restart ecosystem.config.js   # Restart both services after config changes
    ```
+
+3. Configure Cisco Expressway-C:
+   ```bash
+   Configuration -> Unified Communications -> HTTP allow list -> Editable inbound rules
+   New ->
+      Description        Photos for MRA -- Jabber
+      Url                http://photos.example.com:80/
+      Allowed methods    GET
+      Match type         Prefix match
+   ```
+
+4. Configure Cisco Call Manager:
+
+   4.1 - LDAP System Configuration = Microsoft Active Directory: mail
+   ```bash
+   User Management -> User Settings -> UC Service -> Jabber Configuration Parameters
+   Directory  PhotoUriWithToken            http://photos.example.com/mail.jpeg
+   Directory  UseSipUriToResolveContacts   true
+   Directory  PhotoSource                  url
+   Directory  PhotoUriSubstitutionEnabled  true
+   Directory  SipUri                       mail
+   Directory  UdsPhotoUriWithToken         http://photos.example.com/%%uid%%.jpeg
+   Directory  PhotoUriSubstitutionToken    mail
+   ```
+   4.2 - LDAP System Configuration = Microsoft Active Directory: sAMAccountName
+
+     ```bash
+   User Management -> User Settings -> UC Service -> Jabber Configuration Parameters
+   Directory  PhotoUriWithToken            http://photos.example.com/sAMAccountName.jpeg
+   Directory  UseSipUriToResolveContacts   true
+   Directory  PhotoSource                  url
+   Directory  PhotoUriSubstitutionEnabled  true
+   Directory  SipUri                       mail
+   Directory  UdsPhotoUriWithToken         http://photos.example.com/%%uid%%.jpeg
+   Directory  PhotoUriSubstitutionToken    sAMAccountName
+   ```
+5. NGINX (Optional)
+```bash
+
+cat << 'EOF' > /etc/nginx/sites-available/photos.example.com.http.3005 
+   server {
+      listen 80;
+      server_name photos.example.com;
+
+      location / {
+         proxy_pass http://127.0.0.1:3005;
+         proxy_set_header Host $host;
+         proxy_set_header X-Real-IP $remote_addr;
+         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      }
+   }
+
+   ln -s /etc/nginx/sites-available/photos.example.com.http.3005 /etc/nginx/sites-enabled/
+
+   nginx -t && sudo systemctl reload nginx && systemctl status nginx --no-pager
+
+```
+
+6. Windows Jabber Photos Setup Guide
+
+Files
+
+- setIIS-JabberPhotos.ps1 — Installs URL Rewrite (if missing), creates IIS site/folders, and generates web.config.
+- Sync-JabberPhotos1.ps1 — Syncs AD photos by sAMAccountName (user.jpeg).
+- Sync-JabberPhotos2.ps1 — Syncs AD photos by mail (user@domain.com.jpeg).
+- setScheduler.ps1 — Creates an hourly Windows Scheduled Task for photo sync.
+- noPhotoUser.jpeg — Default fallback avatar.
+
+Installation
+
+1. Prepare the folder:
+Create C:\inetpub\JabberPhotos and copy all .ps1 scripts and noPhotoUser.jpeg into it.
+2. Edit configuration:
+	• In Sync-JabberPhotos1.ps1 (or 2.ps1), set your AD path in $SearchRootDn.
+	• In setScheduler.ps1, set the target sync script (line 15) and your DOMAIN\ (line 23).
+3. Run setup (PowerShell as Administrator):
+   ```powershell
+   cd C:\inetpub\JabberPhotos
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   .\setIIS-JabberPhotos.ps1
+   .\setScheduler.ps1
+
+   NOTE: Enter service account credentials when prompted
+   ```
+4. Verify:
+
+   Open http://photos.example.com/sAMAccountName.jpeg in a browser (or mail.jpeg)
+
 
 ## HTTP Endpoints
 

@@ -9,6 +9,7 @@
 import express from 'express'
 import fs from 'fs'
 import { DEFAULT_AVATAR, PHOTO_DIR, PORT, PUBLIC_DIR } from './src/config.js'
+import { startScheduler, stopScheduler } from './src/cron.js'
 import { ensurePhotoDir } from './src/photoService.js'
 import routes from './src/routes.js'
 
@@ -47,6 +48,19 @@ app.use(express.static(PUBLIC_DIR))
 // Mount API and sync routes
 app.use(routes)
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`🌐 Photo server is running at http://localhost:${PORT}/`)
+  startScheduler()
 })
+
+function shutdown(signal) {
+  console.log(`\n🛑 Received ${signal}, shutting down...`)
+  stopScheduler()
+  server.close(() => {
+    console.log('👋 HTTP server closed.')
+    process.exit(0)
+  })
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'))
+process.on('SIGTERM', () => shutdown('SIGTERM'))

@@ -6,10 +6,6 @@ node_modules/
 .env.*
 !.env.example
 
-# Keep empty certs/ and photos/ directories in Git while ignoring their contents
-certs/*
-!certs/.gitkeep
-
 photos/*
 !photos/.gitkeep
 

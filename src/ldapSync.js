@@ -13,7 +13,7 @@ import tls from 'tls'
 import { fileURLToPath } from 'url'
 import PQueue from 'p-queue'
 import { performance } from 'perf_hooks'
-import { CONNECT_TIMEOUT_MS, LDAP_CERTS, LDAP_CREDENTIALS, LDAP_FILTER, LDAP_SERVERS, MAX_CONCURRENT_WRITES, PHOTO_DIR, QUERY_TIMEOUT_MS } from './config.js'
+import { CONNECT_TIMEOUT_MS, LDAP_CERTS, LDAP_CREDENTIALS, LDAP_FILTER, LDAP_SERVERS, MAX_CONCURRENT_WRITES, PHOTO_DIR, PHOTO_ID_ATTR, QUERY_TIMEOUT_MS } from './config.js'
 
 const queue = new PQueue({ concurrency: MAX_CONCURRENT_WRITES })
 let isSyncRunning = false
@@ -70,20 +70,31 @@ async function findFastestServer(servers) {
   }
 }
 
+// Extracts the configured identifier attribute ('mail' or 'sAMAccountName') from user object
+function getUserIdentifier(user) {
+  const rawValue = user?.[PHOTO_ID_ATTR]
+  if (Array.isArray(rawValue)) {
+    return rawValue.at(0)?.trim() || ''
+  }
+  return typeof rawValue === 'string' ? rawValue.trim() : ''
+}
+
 async function saveUserPhoto(user, totalCount, counters, activeFilenames) {
-  if (!user.mail) {
+  const identifier = getUserIdentifier(user)
+
+  if (!identifier) {
     counters.skipped++
-    console.log(`✗ Skipped: missing email (DN: ${user.dn})`)
+    console.log(`✗ Skipped: missing ${PHOTO_ID_ATTR} (DN: ${user.dn})`)
     return
   }
 
   if (!user.thumbnailPhoto || user.thumbnailPhoto.length < 10) {
     counters.skipped++
-    console.log(`✗ Skipped: ${user.mail} (missing or corrupted photo)`)
+    console.log(`✗ Skipped: ${identifier} (missing or corrupted photo)`)
     return
   }
 
-  const fileName = `${user.mail.toLowerCase()}.jpeg`
+  const fileName = `${identifier.toLowerCase()}.jpeg`
   activeFilenames.add(fileName)
 
   const filePath = path.join(PHOTO_DIR, fileName)
@@ -103,10 +114,10 @@ async function saveUserPhoto(user, totalCount, counters, activeFilenames) {
     await fsp.writeFile(filePath, newBuffer)
     counters.saved++
     const processed = counters.saved + counters.unchanged + counters.errors + counters.skipped
-    console.log(`✓ Saved/Updated: ${user.mail} (${processed}/${totalCount})`)
+    console.log(`✓ Saved/Updated: ${identifier} (${processed}/${totalCount})`)
   } catch (err) {
     counters.errors++
-    console.error(`✗ Failed for ${user.mail}: ${err.message}`)
+    console.error(`✗ Failed for ${identifier}: ${err.message}`)
   }
 }
 
@@ -148,7 +159,8 @@ export async function getUserPhotos() {
       bindDN: LDAP_CREDENTIALS.bindDN,
       password: LDAP_CREDENTIALS.password,
       paged: 500,
-      attributes: { user: ['mail', 'thumbnailPhoto'] },
+      // Request the configured identifier attribute alongside thumbnailPhoto
+      attributes: { user: [PHOTO_ID_ATTR, 'thumbnailPhoto'] },
       entryParser: (entry, raw, callback) => {
         if (raw.buffers?.thumbnailPhoto) {
           entry.thumbnailPhoto = raw.buffers.thumbnailPhoto
