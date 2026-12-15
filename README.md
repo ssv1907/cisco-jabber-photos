@@ -149,14 +149,6 @@ Executes a single synchronization pass from Active Directory and exits (`code 0`
 npm run sync
 ```
 
-### Run the Background Scheduler (Cron Worker)
-
-Runs an initial sync on startup and repeats every `SYNC_INTERVAL_MIN` minutes (default: `60`):
-
-```bash
-npm run cron
-```
-
 ## Production Deployment with PM2
 
 To run both the web server (`jb-photos-web`) and the hourly sync worker (`jb-photos-cron`) as persistent background services on Linux:
