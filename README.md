@@ -31,23 +31,30 @@ To keep the photo database continuously up to date without managing separate pro
 
 ```text
 jb-photos/
-├── certs/                  # Trusted CA .pem certificates for LDAPS (gitignored)
-├── photos/                 # Synced <email>.jpeg files (gitignored, auto-created)
-├── public/                 # Frontend static assets
-│   ├── index.html          # Gallery UI markup
-│   ├── style.css           # Gallery styles
-│   ├── app.js              # Predictive search, pagination, sync & delete logic
-│   └── noPhotoUser.jpeg    # Fallback placeholder avatar
-├── src/                    # Backend modules
-│   ├── config.js           # Native .env loader and configuration constants
-│   ├── ldapSync.js         # LDAPS server race, photo download, and stale cleanup
-│   ├── photoService.js     # Filesystem listing, ranking, pagination, and deletion
-│   ├── routes.js           # Express REST API endpoints
-│   └── cron.js             # Standalone periodic sync scheduler
-├── server.js               # Express entry point
-├── package.json
-├── .env.example
-└── LICENSE
+├── photos/                         # Synced user JPEG files (ignored by Git)
+├── public/                         # Static frontend files
+│   ├── index.html                  # Main gallery page
+│   ├── style.css                   # UI layout and styles
+│   ├── app.js                      # Search, paging, sync, and delete logic
+│   └── noPhotoUser.jpeg            # Default fallback image
+├── src/                            # Server-side modules
+│   ├── config.js                   # Environment loader and app settings
+│   ├── ldapSync.js                 # AD server check, photo sync, and cleanup
+│   ├── photoService.js             # Local photo listing and deletion
+│   ├── routes.js                   # REST API route handlers
+│   └── cron.js                     # Embedded background sync scheduler
+├── windows/                        # Windows & IIS deployment scripts
+│   ├── Sync-JabberPhotos1.ps1      # AD photo export script (variant 1)
+│   ├── Sync-JabberPhotos2.ps1      # AD photo export script named by mail
+│   ├── setIIS-JabberPhotos.ps1     # Automated IIS site & URL Rewrite setup
+│   ├── setScheduler.ps1            # Windows Task Scheduler setup script
+│   ├── web.config                  # IIS URL Rewrite & fallback rules
+│   └── noPhotoUser.jpeg            # Default fallback image for IIS
+├── server.js                       # Express entry point and scheduler
+├── package.json                    # Dependencies and npm scripts
+├── .env.example                    # Example environment configuration
+└── LICENSE                         # Apache-2.0 license
+
 ```
 
 ## Prerequisites
@@ -84,7 +91,7 @@ jb-photos/
 
    ```env
    # Web server port
-   PORT=3000
+   PORT=3005
 
    # Optional Bearer token for protecting DELETE /api/photos and POST /sync
    SYNC_TOKEN=change_me_to_strong_secret
