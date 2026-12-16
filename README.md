@@ -65,7 +65,7 @@ jb-photos/
 - **Node.js** `>= 20.12.0` (required for native `process.loadEnvFile()`).
 - Trusted CA certificate bundle configured via `SYSTEM_CA_PATH` to verify `LDAPS` (`:636`) connections.
 
-## Installation & Configuration
+## Installation & Configuration Linux
 
 1. Install dependencies:
 
@@ -188,8 +188,8 @@ To run both the web server (`jb-photos-web`) and the hourly sync worker (`jb-pho
    pm2 logs                    # Stream combined logs from ./logs/
    pm2 restart ecosystem.config.js   # Restart both services after config changes
    ```
-
-3. Configure Cisco Expressway-C:
+## Configuration Expressway & CUCM & NGINX
+1. Configure Cisco Expressway-C:
    ```bash
    Configuration -> Unified Communications -> HTTP allow list -> Editable inbound rules
    New ->
@@ -199,9 +199,9 @@ To run both the web server (`jb-photos-web`) and the hourly sync worker (`jb-pho
       Match type         Prefix match
    ```
 
-4. Configure Cisco Call Manager:
+2. Configure Cisco Call Manager:
 
-   4.1 - LDAP System Configuration = Microsoft Active Directory: mail
+   2.1 - LDAP System Configuration = Microsoft Active Directory: **mail**
    ```bash
    User Management -> User Settings -> UC Service -> Jabber Configuration Parameters
    Directory  PhotoUriWithToken            http://photos.example.com/mail.jpeg
@@ -212,9 +212,9 @@ To run both the web server (`jb-photos-web`) and the hourly sync worker (`jb-pho
    Directory  UdsPhotoUriWithToken         http://photos.example.com/%%uid%%.jpeg
    Directory  PhotoUriSubstitutionToken    mail
    ```
-   4.2 - LDAP System Configuration = Microsoft Active Directory: sAMAccountName
+   2.2 - LDAP System Configuration = Microsoft Active Directory: **sAMAccountName**
 
-     ```bash
+   ```bash
    User Management -> User Settings -> UC Service -> Jabber Configuration Parameters
    Directory  PhotoUriWithToken            http://photos.example.com/sAMAccountName.jpeg
    Directory  UseSipUriToResolveContacts   true
@@ -247,9 +247,10 @@ cat << 'EOF' > /etc/nginx/sites-available/photos.example.com.http.3005
 
 ```
 
-6. Windows Jabber Photos Setup Guide
 
-Files
+## Installation & Configuration for MS Windows
+
+### Files
 
 - setIIS-JabberPhotos.ps1 — Installs URL Rewrite (if missing), creates IIS site/folders, and generates web.config.
 - Sync-JabberPhotos1.ps1 — Syncs AD photos by sAMAccountName (user.jpeg).
@@ -257,7 +258,7 @@ Files
 - setScheduler.ps1 — Creates an hourly Windows Scheduled Task for photo sync.
 - noPhotoUser.jpeg — Default fallback avatar.
 
-Installation
+### Installation
 
 1. Prepare the folder:
 Create C:\inetpub\JabberPhotos and copy all .ps1 scripts and noPhotoUser.jpeg into it.
