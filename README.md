@@ -261,11 +261,12 @@ cat << 'EOF' > /etc/nginx/sites-available/photos.example.com.http.3005
 ### Installation
 
 1. Prepare the folder:
-Create C:\inetpub\JabberPhotos and copy all .ps1 scripts and noPhotoUser.jpeg into it.
+Create `C:\inetpub\JabberPhotos` and copy all .ps1 scripts and noPhotoUser.jpeg into it.
 2. Edit configuration:
-	• In Sync-JabberPhotos1.ps1 (or 2.ps1), set your AD path in $SearchRootDn.
-	• In setScheduler.ps1, set the target sync script (line 15) and your DOMAIN\ (line 23).
-3. Run setup (PowerShell as Administrator):
+- In `Sync-JabberPhotos1.ps1` (or 2.ps1), set your AD path in `$SearchRootDn`
+- In `setScheduler.ps1`, set the target sync script (line 15) and your DOMAIN\ (line 23)
+
+4. Run setup (PowerShell as Administrator):
    ```powershell
    cd C:\inetpub\JabberPhotos
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -274,7 +275,7 @@ Create C:\inetpub\JabberPhotos and copy all .ps1 scripts and noPhotoUser.jpeg in
 
    NOTE: Enter service account credentials when prompted
    ```
-4. Verify:
+5. Verify:
 
    Open http://photos.example.com/sAMAccountName.jpeg in a browser (or mail.jpeg)
 
