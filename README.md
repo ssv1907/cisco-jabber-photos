@@ -27,6 +27,9 @@ The main page provides an administration panel displaying all downloaded files. 
 
 To keep the photo database continuously up to date without managing separate processes, the periodic sync scheduler (`src/cron.js`) runs directly inside the main server process (`server.js`). Controlled via `ENABLE_CRON` and `SYNC_INTERVAL_MIN`, it runs an initial non-blocking synchronization on startup and repeats it at a configurable interval (every hour by default), sharing a single lock with the API to prevent overlapping runs.
 
+## Screenshot
+<img width="1667" height="886" alt="site1" src="https://github.com/user-attachments/assets/ff2d2ffe-2ae8-4b71-a68d-7ba2ed93a703" />
+
 ## Project Structure
 
 ```text
