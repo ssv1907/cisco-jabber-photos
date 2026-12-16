@@ -47,7 +47,7 @@ jb-photos/
 │   ├── routes.js                   # REST API route handlers
 │   └── cron.js                     # Embedded background sync scheduler
 ├── windows/                        # Windows & IIS deployment scripts
-│   ├── Sync-JabberPhotos1.ps1      # AD photo export script (variant 1)
+│   ├── Sync-JabberPhotos1.ps1      # AD photo export script named by sAMAccountName
 │   ├── Sync-JabberPhotos2.ps1      # AD photo export script named by mail
 │   ├── setIIS-JabberPhotos.ps1     # Automated IIS site & URL Rewrite setup
 │   ├── setScheduler.ps1            # Windows Task Scheduler setup script
