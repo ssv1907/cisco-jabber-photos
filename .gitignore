@@ -6,9 +6,6 @@ node_modules/
 .env.*
 !.env.example
 
-photos/*
-!photos/.gitkeep
-
 # Logs and runtime files
 logs/
 *.log

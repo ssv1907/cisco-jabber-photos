@@ -7,6 +7,7 @@
  */
 
 import express from 'express'
+import rateLimit from 'express-rate-limit'
 import fs from 'fs'
 import { DEFAULT_AVATAR, PHOTO_DIR, PORT, PUBLIC_DIR } from './src/config.js'
 import { startScheduler, stopScheduler } from './src/cron.js'
@@ -16,6 +17,16 @@ import routes from './src/routes.js'
 ensurePhotoDir()
 
 const app = express()
+
+const limiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 300,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
+app.use(limiter)
 
 // Normalize photo URLs to lowercase
 app.use('/photos', (req, res, next) => {
